@@ -732,7 +732,7 @@ body {
 .kg-hero {
   position: relative;
   width: 100%;
-  height: clamp(480px, 76vh, 760px);
+  height: clamp(520px, 76vh, 760px);
   overflow: hidden;
   background: #111;
   color: #fff;
@@ -774,11 +774,17 @@ body {
     linear-gradient(0deg, rgba(12, 10, 9, 0.55) 0%, rgba(12, 10, 9, 0) 30%);
   pointer-events: none;
 }
+/* Le texte occupe la hauteur du diaporama moins une bande réservée en bas
+   aux contrôles : il ne peut plus passer sous les barres et les flèches. */
 .kg-hero-copy {
   position: absolute;
   left: max(40px, calc((100vw - 1480px) / 2 + 40px));
-  top: 50%;
-  transform: translateY(-50%);
+  top: 32px;
+  bottom: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
   max-width: 540px;
   z-index: 2;
 }
@@ -813,7 +819,8 @@ body {
 .kg-hero h1,
 .kg-hero h2 {
   margin: 22px 0 18px;
-  font-size: clamp(40px, 5.4vw, 78px);
+  /* limité aussi par la hauteur de l'écran (portables à petite hauteur) */
+  font-size: clamp(34px, min(5.4vw, 9vh), 78px);
   line-height: 1;
   font-weight: 600;
   letter-spacing: -0.045em;
@@ -994,6 +1001,19 @@ body {
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
+@media (min-width: 768px) and (max-height: 720px) {
+  .kg-hero h1,
+  .kg-hero h2 {
+    margin: 14px 0 12px;
+  }
+  .kg-hero-copy p {
+    margin-bottom: 20px;
+  }
+  .kg-btn-light,
+  .kg-btn-ghost {
+    padding: 13px 20px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .kg-hero-slide,
   .kg-hero-media img,
@@ -1013,8 +1033,8 @@ body {
     left: 20px;
     right: 20px;
     top: auto;
-    bottom: 92px;
-    transform: none;
+    bottom: 84px;
+    display: block;
   }
   .kg-hero h1,
   .kg-hero h2 {
