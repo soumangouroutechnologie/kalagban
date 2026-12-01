@@ -54,6 +54,7 @@ export default function AdminDashboardPage() {
   const [stats, setStats] = useState({
     totalRevenue: 0,
     totalOrders: 0,
+    cancelledOrders: 0,
     activeShops: 0,
     totalBuyers: 0,
   });
@@ -79,11 +80,15 @@ export default function AdminDashboardPage() {
         .order("created_at", { ascending: false });
 
       if (orders) {
-        const revenue = orders.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+        // Les commandes annulées ne comptent ni dans le chiffre d'affaires ni dans
+        // le nombre de commandes (même règle que les pages Finance et Analytique).
+        const validOrders = orders.filter((o) => o.status !== "cancelled");
+        const revenue = validOrders.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
         setStats(prev => ({
           ...prev,
           totalRevenue: revenue,
-          totalOrders: orders.length,
+          totalOrders: validOrders.length,
+          cancelledOrders: orders.length - validOrders.length,
         }));
         setRecentOrders(orders.slice(0, 5) as OrderSummary[]);
       }
@@ -412,7 +417,7 @@ export default function AdminDashboardPage() {
                 {stats.totalRevenue.toLocaleString()} <span className="text-xs font-bold text-gray-400">FCFA</span>
               </h3>
               <p className="text-[11px] font-bold text-emerald-600 flex items-center gap-1 mt-1">
-                <TrendingUp size={12} /> Volume total des ventes
+                <TrendingUp size={12} /> Volume des ventes (hors commandes annulées)
               </p>
             </div>
           </div>
@@ -432,7 +437,9 @@ export default function AdminDashboardPage() {
                 {stats.totalOrders} <span className="text-xs font-bold text-gray-400">commande(s)</span>
               </h3>
               <p className="text-[11px] font-bold text-indigo-600 mt-1">
-                Supervision des flux d&apos;achats
+                {stats.cancelledOrders > 0
+                  ? `Hors ${stats.cancelledOrders} commande(s) annulée(s)`
+                  : "Supervision des flux d'achats"}
               </p>
             </div>
           </div>
