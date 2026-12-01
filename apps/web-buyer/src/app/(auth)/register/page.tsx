@@ -184,7 +184,7 @@ function RegisterContent() {
           id: authRes.data.user.id,
           full_name: fullName.trim(),
           phone: authMethod === "phone" ? phone : null,
-          email: authMethod === "email" ? email.trim() : null,
+          // email : rempli côté base depuis auth.users (trigger trg_profiles_fill_email)
           role: "buyer",
         });
       }

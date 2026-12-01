@@ -123,10 +123,11 @@ export default function RegisterPage() {
     }
 
     // 2. Profil vendeur dans public.profiles (avant la boutique)
+    // L'email n'est pas écrit ici : il est déjà dans auth.users, et la colonne
+    // profiles.email n'existe pas sur toutes les bases (erreur "schema cache").
     const { error: profileErr } = await supabase.from("profiles").upsert({
       id: userId,
       phone: authMethod === "phone" ? phone || null : null,
-      email: authMethod === "email" ? email.trim() : null,
       avatar_url: uploadedLogoUrl,
       role: "seller",
     });
