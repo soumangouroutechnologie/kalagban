@@ -3,7 +3,8 @@
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Lock, Mail, Phone, Loader2, UserCheck, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Lock, Mail, Phone, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
+import AuthShell from "@/components/AuthShell";
 import { supabase } from "@/lib/supabase";
 
 function LoginContent() {
@@ -53,154 +54,127 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-indigo-600 mb-6 transition-colors mx-auto w-fit">
-          <ArrowLeft size={16} />
-          Retour à la boutique Kalagban
-        </Link>
-
-        <div className="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center font-black text-2xl mx-auto mb-4 shadow-lg shadow-indigo-600/30">
-          K
-        </div>
-
-        <h2 className="text-center text-3xl font-black text-gray-900 tracking-tight">
-          Connexion Espace Client
-        </h2>
-        <p className="mt-2 text-center text-sm text-gray-500 font-medium">
-          Accédez à vos commandes, adresses et produits favoris.
-        </p>
+    <AuthShell
+      image="/hero/femme-mobile.webp"
+      imageAlt="Femme souriante en tenue wax"
+      visualEyebrow="Votre style, votre espace"
+      visualTitle={<>Ravi de vous <em>retrouver.</em></>}
+      visualText="Retrouvez vos commandes, vos favoris et les nouveautés de vos boutiques préférées."
+      switchPrompt="Pas encore de compte ?"
+      switchLabel="Créer un compte"
+      switchHref={`/register?redirect=${encodeURIComponent(redirectPath)}`}
+      eyebrow="Espace client"
+      title="Connexion"
+      subtitle="Connectez-vous avec votre numéro de téléphone ou votre e-mail."
+    >
+      <div className="kg-auth-tabs" role="tablist" aria-label="Mode de connexion">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={authMethod === "phone"}
+          onClick={() => setAuthMethod("phone")}
+          className={authMethod === "phone" ? "is-active" : ""}
+        >
+          <Phone size={15} /> Téléphone
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={authMethod === "email"}
+          onClick={() => setAuthMethod("email")}
+          className={authMethod === "email" ? "is-active" : ""}
+        >
+          <Mail size={15} /> E-mail
+        </button>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div className="bg-white py-8 px-6 shadow-xl rounded-3xl border border-gray-100 sm:px-10">
-          
-          {/* Auth Method Selector */}
-          <div className="flex bg-gray-100 p-1.5 rounded-2xl mb-6 border border-gray-200/80">
-            <button
-              type="button"
-              onClick={() => setAuthMethod("phone")}
-              className={`flex-1 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 ${
-                authMethod === "phone" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-900"
-              }`}
-            >
-              <Phone size={15} />
-              Téléphone
-            </button>
-            <button
-              type="button"
-              onClick={() => setAuthMethod("email")}
-              className={`flex-1 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 ${
-                authMethod === "email" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-900"
-              }`}
-            >
-              <Mail size={15} />
-              Adresse Email
-            </button>
+      {errorMsg && (
+        <div className="kg-auth-alert is-error" role="alert">
+          <AlertCircle size={18} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      <form className="kg-auth-form" onSubmit={handleLogin}>
+        {authMethod === "phone" ? (
+          <div className="kg-field">
+            <label htmlFor="login-phone">Numéro de téléphone</label>
+            <div className="kg-input">
+              <Phone size={18} aria-hidden="true" />
+              <input
+                id="login-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="07 08 09 10 11"
+              />
+            </div>
           </div>
-
-          {errorMsg && (
-            <div className="mb-6 bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-xs font-bold flex items-center gap-2">
-              <AlertCircle size={18} className="shrink-0 text-red-500" />
-              <span>{errorMsg}</span>
+        ) : (
+          <div className="kg-field">
+            <label htmlFor="login-email">Adresse e-mail</label>
+            <div className="kg-input">
+              <Mail size={18} aria-hidden="true" />
+              <input
+                id="login-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="vous@exemple.com"
+              />
             </div>
-          )}
+          </div>
+        )}
 
-          <form className="space-y-5" onSubmit={handleLogin}>
-            {authMethod === "phone" ? (
-              <div>
-                <label className="block text-xs font-extrabold uppercase tracking-wider text-gray-700 mb-2">
-                  Numéro de Téléphone *
-                </label>
-                <div className="relative">
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="ex: 07 08 09 10 11"
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3.5 px-4 pl-11 focus:ring-2 focus:ring-indigo-600/40 focus:border-indigo-600 font-medium text-sm transition-all"
-                  />
-                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                </div>
-              </div>
-            ) : (
-              <div>
-                <label className="block text-xs font-extrabold uppercase tracking-wider text-gray-700 mb-2">
-                  Adresse Email *
-                </label>
-                <div className="relative">
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="votre.email@exemple.com"
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3.5 px-4 pl-11 focus:ring-2 focus:ring-indigo-600/40 focus:border-indigo-600 font-medium text-sm transition-all"
-                  />
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                </div>
-              </div>
-            )}
-
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-xs font-extrabold uppercase tracking-wider text-gray-700">
-                  Mot de passe *
-                </label>
-                <Link href="/forgot-password" className="text-xs font-bold text-indigo-600 hover:underline">
-                  Mot de passe oublié ?
-                </Link>
-              </div>
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3.5 px-4 pl-11 pr-11 focus:ring-2 focus:ring-indigo-600/40 focus:border-indigo-600 font-medium text-sm transition-all"
-                />
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-
+        <div className="kg-field">
+          <div className="kg-field-row">
+            <label htmlFor="login-password">Mot de passe</label>
+            <Link href="/forgot-password" className="kg-link">
+              Mot de passe oublié ?
+            </Link>
+          </div>
+          <div className="kg-input">
+            <Lock size={18} aria-hidden="true" />
+            <input
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Votre mot de passe"
+            />
             <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 text-sm disabled:opacity-70"
+              type="button"
+              className="kg-input-action"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
             >
-              {isLoading ? <Loader2 className="animate-spin" size={18} /> : <UserCheck size={18} />}
-              {isLoading ? "Connexion..." : "Se Connecter à mon Compte Client"}
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
-          </form>
-
-          <div className="mt-8 pt-6 border-t border-gray-100 text-center">
-            <p className="text-xs text-gray-500 font-medium">
-              Vous n&apos;avez pas encore de compte client ?{" "}
-              <Link href={`/register?redirect=${encodeURIComponent(redirectPath)}`} className="font-extrabold text-indigo-600 hover:underline">
-                Créer un compte client (30s)
-              </Link>
-            </p>
           </div>
         </div>
-      </div>
-    </div>
+
+        <button type="submit" disabled={isLoading} className="kg-btn-primary">
+          {isLoading ? <Loader2 className="animate-spin" size={18} /> : null}
+          {isLoading ? "Connexion…" : "Se connecter"}
+          {!isLoading && <ArrowRight size={18} />}
+        </button>
+      </form>
+    </AuthShell>
   );
 }
 
 export default function BuyerLoginPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Loader2 className="animate-spin text-indigo-600" size={32} />
+      <div className="min-h-screen flex items-center justify-center bg-[#faf8f5]">
+        <Loader2 className="animate-spin text-gray-900" size={32} />
       </div>
     }>
       <LoginContent />

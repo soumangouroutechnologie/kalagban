@@ -20,6 +20,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import PriceRangeFilter from "@/components/PriceRangeFilter";
+import HeroCarousel from "@/components/HeroCarousel";
 
 interface ShopType {
   id: string;
@@ -416,60 +417,8 @@ export default function BuyerHomePage() {
         <div className="fashion-announcement">{topBannerConfig.text}</div>
       )}
       <Header searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+      <HeroCarousel />
       <main className="fashion-main">
-        <section className="fashion-hero" aria-labelledby="fashion-title">
-          <div className="fashion-hero-copy">
-            <span className="fashion-eyebrow">LE STYLE SE VIT ICI</span>
-            <h1 id="fashion-title">
-              Votre style.
-              <br />
-              Vos envies.
-              <br />
-              <em>Kalagban.</em>
-            </h1>
-            <p>
-              Des pièces qui vous ressemblent, des boutiques à découvrir. La
-              mode se rencontre sur Kalagban.
-            </p>
-            <a href="#catalogue" className="fashion-cta">
-              Explorer la sélection <ArrowRight size={17} />
-            </a>
-            <span className="fashion-hero-note">
-              FEMME · HOMME · ENFANT · ACCESSOIRES
-            </span>
-          </div>
-          <a
-            href="/category/femme"
-            className="fashion-hero-photo fashion-hero-photo-main"
-          >
-            <img
-              src="/carousel3.jpg"
-              alt="Découvrez la sélection mode femme Kalagban"
-              fetchPriority="high"
-            />
-            <span>
-              Une allure, mille possibilités <ArrowRight size={18} />
-            </span>
-          </a>
-          <a
-            href="/category/homme"
-            className="fashion-hero-photo fashion-hero-photo-side"
-          >
-            <img
-              src="/carousel2.jpg"
-              alt="Looks et inspirations mode Kalagban"
-            />
-            <span>
-              Le style se partage <ArrowRight size={18} />
-            </span>
-          </a>
-          <div className="fashion-hero-stamp" aria-hidden="true">
-            LA MODE
-            <br />
-            NOUS RASSEMBLE
-          </div>
-        </section>
-
         <div className="fashion-services">
           <a href="/shipping-policy">
             <Truck size={17} /> Livraison & points relais

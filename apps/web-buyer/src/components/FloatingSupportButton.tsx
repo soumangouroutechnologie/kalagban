@@ -1,11 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
+import { usePathname } from "next/navigation";
 import { Headphones } from "lucide-react";
 import ContactSupportModal from "@/components/ContactSupportModal";
 
 export default function FloatingSupportButton() {
   const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
+
+  // Sur les pages de connexion / inscription, la bulle masquait le bouton du formulaire.
+  if (pathname && /^\/(login|register|forgot-password)(\/|$)/.test(pathname)) {
+    return null;
+  }
 
   return (
     <>
