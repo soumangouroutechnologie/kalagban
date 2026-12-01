@@ -64,6 +64,14 @@ interface ShopItem {
   kyc?: KycRecord | null;
 }
 
+const KYC_DELAY_MS = 5 * 24 * 3600 * 1000;
+
+// Date limite d'envoi du dossier : kyc_deadline si renseignée, sinon création + 5 jours
+const getKycDeadline = (shop: ShopItem) =>
+  shop.kyc_deadline
+    ? new Date(shop.kyc_deadline).getTime()
+    : new Date(shop.created_at || Date.now()).getTime() + KYC_DELAY_MS;
+
 export default function AdminShopsPage() {
   const [shops, setShops] = useState<ShopItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -146,6 +154,38 @@ export default function AdminShopsPage() {
     } catch (err) {
       console.error("Error updating shop status:", err);
       alert("Erreur lors de la mise à jour de la boutique.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // Prolonger le délai KYC : nouveau délai de 5 jours à partir de maintenant
+  const handleExtendKycDeadline = async (shop: ShopItem) => {
+    if (!confirm(`Accorder 5 jours supplémentaires à "${shop.name}" pour envoyer son dossier d'identification ?`)) return;
+    setUpdatingId(shop.id);
+
+    try {
+      const newDeadline = new Date(Date.now() + KYC_DELAY_MS).toISOString();
+
+      const { error } = await supabase
+        .from("shops")
+        .update({ kyc_deadline: newDeadline })
+        .eq("id", shop.id);
+
+      if (error) throw error;
+
+      await supabase.from("seller_notifications").insert({
+        shop_id: shop.id,
+        title: "⏳ Délai prolongé pour votre dossier",
+        message: `L'administration vous accorde 5 jours supplémentaires pour transmettre vos pièces d'identification, jusqu'au ${new Date(newDeadline).toLocaleDateString("fr-FR")}.`,
+        type: "kyc_deadline_extended"
+      });
+
+      setShops(shops.map(s => s.id === shop.id ? { ...s, kyc_deadline: newDeadline } : s));
+      alert(`✅ Délai prolongé pour "${shop.name}" jusqu'au ${new Date(newDeadline).toLocaleString("fr-FR")}.`);
+    } catch (err) {
+      console.error("Error extending KYC deadline:", err);
+      alert("Erreur lors de la prolongation du délai.");
     } finally {
       setUpdatingId(null);
     }
@@ -298,8 +338,7 @@ export default function AdminShopsPage() {
     if (filterStatus === "verified") return shop.is_verified || shop.kyc?.status === "approved";
     if (filterStatus === "pending_kyc") return shop.kyc?.status === "pending" || shop.kyc_status === "pending";
     if (filterStatus === "expired_kyc") {
-      const deadline = new Date(shop.kyc_deadline || shop.created_at || Date.now()).getTime() + (5 * 24 * 3600 * 1000);
-      const isExpired = Date.now() > deadline;
+      const isExpired = Date.now() > getKycDeadline(shop);
       return isExpired && !shop.is_verified && (!shop.kyc || shop.kyc.status === "rejected");
     }
     if (filterStatus === "suspended") return shop.status === "suspended";
@@ -381,9 +420,7 @@ export default function AdminShopsPage() {
               const isPendingKyc = shop.kyc?.status === "pending" || shop.kyc_status === "pending";
               const isRejectedKyc = shop.kyc?.status === "rejected";
               
-              const createdAt = new Date(shop.created_at || Date.now()).getTime();
-              const deadline = shop.kyc_deadline ? new Date(shop.kyc_deadline).getTime() : createdAt + (5 * 24 * 3600 * 1000);
-              const isExpiredWithoutKyc = Date.now() > deadline && !isCertified && !isPendingKyc;
+              const isExpiredWithoutKyc = Date.now() > getKycDeadline(shop) && !isCertified && !isPendingKyc;
 
               return (
                 <div key={shop.id} className="p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6 hover:bg-slate-50/50 transition-colors">
@@ -459,6 +496,17 @@ export default function AdminShopsPage() {
                       <span className="text-[11px] text-gray-400 font-medium italic px-2">
                         Aucun document
                       </span>
+                    )}
+
+                    {/* Prolonger le délai d'envoi du dossier (délai dépassé, dossier absent ou rejeté) */}
+                    {isExpiredWithoutKyc && (
+                      <button
+                        onClick={() => handleExtendKycDeadline(shop)}
+                        disabled={updatingId === shop.id}
+                        className="bg-amber-50 hover:bg-amber-100 text-amber-900 font-extrabold text-xs px-3.5 py-2.5 rounded-xl border border-amber-200 flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                      >
+                        {updatingId === shop.id ? <Loader2 size={14} className="animate-spin" /> : <Clock size={14} />} Prolonger délai (+5j)
+                      </button>
                     )}
 
                     {/* Quick Suspend / Activate button */}
