@@ -1,0 +1,79 @@
+# Sauvegarde quotidienne et chiffrée de la base Supabase de Kalagban.
+#
+# Le plan gratuit de Supabase ne fait aucune sauvegarde. Ce workflow exporte
+# chaque nuit la base (schémas public, auth et storage), la chiffre en AES-256
+# avec une phrase secrète, puis la garde 14 jours dans les artefacts GitHub.
+#
+# Le dépôt est PUBLIC : la sauvegarde n'est jamais déposée en clair.
+# Sans la phrase secrète, le fichier téléchargé est illisible.
+#
+# Deux secrets à créer dans GitHub (Settings → Secrets and variables → Actions) :
+#   SUPABASE_DB_URL    : chaîne de connexion « Session pooler » (port 5432),
+#                        Supabase → Connect → Session pooler.
+#   BACKUP_PASSPHRASE  : longue phrase secrète, à conserver hors de GitHub.
+#
+# Restauration : voir docs/SAUVEGARDE_BASE.md
+
+name: Sauvegarde quotidienne de la base
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # tous les jours à 02:00 UTC (02:00 à Abidjan)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde-base
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: postgres:17
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Vérifier la configuration
+        run: |
+          if [ -z "$DB_URL" ]; then echo "::error::Secret SUPABASE_DB_URL manquant"; exit 1; fi
+          if [ -z "$PASSPHRASE" ]; then echo "::error::Secret BACKUP_PASSPHRASE manquant"; exit 1; fi
+          if [ "${#PASSPHRASE}" -lt 20 ]; then echo "::error::BACKUP_PASSPHRASE doit faire au moins 20 caractères"; exit 1; fi
+
+      - name: Installer gnupg
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends gnupg > /dev/null
+
+      - name: Exporter et chiffrer la base
+        run: |
+          set -eu
+          STAMP="$(date -u +%Y-%m-%d_%H%M)"
+          umask 077
+          pg_dump "$DB_URL" \
+            --format=custom \
+            --no-owner \
+            --no-privileges \
+            --schema=public \
+            --schema=auth \
+            --schema=storage \
+            --file=/tmp/kalagban.dump
+          SIZE="$(du -h /tmp/kalagban.dump | cut -f1)"
+          printf '%s' "$PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 \
+            --output "kalagban-${STAMP}.dump.gpg" /tmp/kalagban.dump
+          rm -f /tmp/kalagban.dump
+          echo "STAMP=${STAMP}" >> "$GITHUB_ENV"
+          echo "Sauvegarde ${STAMP} : ${SIZE} avant chiffrement" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conserver la sauvegarde chiffrée (14 jours)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sauvegarde-kalagban-${{ env.STAMP }}
+          path: kalagban-*.dump.gpg
+          retention-days: 14
+          if-no-files-found: error
